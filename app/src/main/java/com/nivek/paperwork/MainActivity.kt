@@ -141,7 +141,8 @@ private val Green=Color(0xff246b5b)
         }
     }
     Scaffold(
-        modifier=Modifier.imePadding(),
+        // Apply and consume cutout insets once, including the title bar and both tool rails.
+        modifier=Modifier.displayCutoutPadding().imePadding(),
         topBar={ TopAppBar(title={ Column {
             Text(if(signatureScreen) strings.getString(R.string.saved_signatures) else if(exportScreen) strings.getString(R.string.export_pdf) else if(d==null) strings.getString(R.string.app_name) else d.name, maxLines=1,overflow=TextOverflow.Ellipsis,fontWeight=FontWeight.SemiBold)
             if(!landscape) Text(if(signatureScreen) strings.getString(R.string.library_subtitle) else if(d==null) strings.getString(R.string.tagline) else strings.getString(R.string.local_draft),fontSize=12.sp,color=Green)

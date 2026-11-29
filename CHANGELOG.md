@@ -2,6 +2,10 @@
 
 Release drafts automatically include the matching entry here when present, plus a commit log since the previous version. For user-facing notes, add a concise version entry before bumping the app version.
 
+## 0.15.1
+
+- Keep landscape controls and PDF content clear of the camera cutout, on either side of the phone.
+
 ## 0.15.0
 
 - Landscape editing uses side panels and a compact title bar, leaving more room for the PDF.

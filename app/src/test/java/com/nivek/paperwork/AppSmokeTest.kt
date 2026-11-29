@@ -84,6 +84,40 @@ class AppSmokeTest {
         }
     }
 
+    @Test @Config(qualifiers="w891dp-h411dp-land-mdpi")
+    fun landscapeRespectsCameraCutoutsOnEitherSide() {
+        val file=File(compose.activity.cacheDir,"cutout.pdf")
+        PDDocument().use { doc -> doc.addPage(PDPage()); doc.save(file) }
+        val vm=compose.runOnIdle { ViewModelProvider(compose.activity)[EditorModel::class.java].also { it.import(Uri.fromFile(file)) } }
+        compose.waitUntil(20_000) { Shadows.shadowOf(Looper.getMainLooper()).idle(); !vm.busy }
+        compose.onNodeWithContentDescription("Open page 1").performClick()
+        compose.waitUntil(20_000) { Shadows.shadowOf(Looper.getMainLooper()).idle(); !vm.busy }
+        val initialLeft=compose.onNodeWithTag("editor-left-rail").fetchSemanticsNode().boundsInRoot.left
+        val initialRight=compose.onNodeWithTag("editor-right-rail").fetchSemanticsNode().boundsInRoot.right
+        fun inset(left: Int,right: Int) {
+            compose.runOnIdle {
+                fun host(view: View): View? {
+                    if(view is androidx.compose.ui.platform.AbstractComposeView) return view
+                    if(view is ViewGroup) for(i in 0 until view.childCount) host(view.getChildAt(i))?.let { return it }
+                    return null
+                }
+                val cutout=androidx.core.view.DisplayCutoutCompat(android.graphics.Rect(left,0,right,0),
+                    listOf(android.graphics.Rect(if(left>0) 0 else 891-right,100,if(left>0) left else 891,200)))
+                val insets=androidx.core.view.WindowInsetsCompat.Builder()
+                    .setDisplayCutout(cutout)
+                    .setInsets(androidx.core.view.WindowInsetsCompat.Type.displayCutout(),androidx.core.graphics.Insets.of(left,0,right,0)).build()
+                androidx.core.view.ViewCompat.dispatchApplyWindowInsets(host(compose.activity.window.decorView)!!,insets)
+            }
+        }
+        inset(40,0)
+        assertEquals(initialLeft+40,compose.onNodeWithTag("editor-left-rail").fetchSemanticsNode().boundsInRoot.left,.1f)
+        assertTrue(compose.onNodeWithContentDescription("Back").fetchSemanticsNode().boundsInRoot.left>=40f)
+        inset(0,48)
+        assertEquals(initialLeft,compose.onNodeWithTag("editor-left-rail").fetchSemanticsNode().boundsInRoot.left,.1f)
+        assertEquals(initialRight-48,compose.onNodeWithTag("editor-right-rail").fetchSemanticsNode().boundsInRoot.right,.1f)
+        assertTrue(compose.onNodeWithContentDescription("Export").fetchSemanticsNode().boundsInRoot.right<=initialRight-48)
+    }
+
     @Test @Config(qualifiers="w640dp-h360dp-land-mdpi")
     fun compactLandscapeControlsRemainReachable() = landscapeEditorKeepsPageTallAndSideControlsUsable()
 

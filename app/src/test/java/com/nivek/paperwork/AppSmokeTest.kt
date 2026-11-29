@@ -84,6 +84,49 @@ class AppSmokeTest {
         }
     }
 
+    @Test @Config(qualifiers="w640dp-h360dp-land-mdpi")
+    fun compactLandscapeControlsRemainReachable() = landscapeEditorKeepsPageTallAndSideControlsUsable()
+
+    @Test @Config(qualifiers="w891dp-h411dp-land-mdpi")
+    fun landscapeEditorKeepsPageTallAndSideControlsUsable() {
+        val file=File(compose.activity.cacheDir,"landscape.pdf")
+        PDDocument().use { doc -> repeat(2) { doc.addPage(PDPage()) }; doc.save(file) }
+        val vm=compose.runOnIdle { ViewModelProvider(compose.activity)[EditorModel::class.java].also { it.import(Uri.fromFile(file)) } }
+        compose.waitUntil(20_000) { Shadows.shadowOf(Looper.getMainLooper()).idle(); !vm.busy }
+        compose.onNodeWithContentDescription("Open page 1").performClick()
+        compose.waitUntil(20_000) { Shadows.shadowOf(Looper.getMainLooper()).idle(); !vm.busy }
+        val page=compose.onNodeWithTag("editor-page").fetchSemanticsNode().boundsInRoot
+        val left=compose.onNodeWithTag("editor-left-rail").fetchSemanticsNode().boundsInRoot
+        val right=compose.onNodeWithTag("editor-right-rail").fetchSemanticsNode().boundsInRoot
+        assertTrue("Page should retain landscape height: $page",page.height>=280f)
+        assertTrue(left.right<=page.left && page.right<=right.left)
+        compose.onNodeWithText("Shape").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Square").performClick()
+        val original=vm.draft!!.marks.single()
+        compose.runOnIdle {
+            val root=compose.activity.window.decorView
+            val bitmap=android.graphics.Bitmap.createBitmap(root.width,root.height,android.graphics.Bitmap.Config.ARGB_8888)
+            root.draw(android.graphics.Canvas(bitmap))
+            val output=File("build/test-artifacts/landscape-${root.width}.png"); output.parentFile?.mkdirs()
+            output.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG,100,it) }
+            bitmap.recycle()
+        }
+        compose.onNodeWithContentDescription("Nudge right").performScrollTo().performClick()
+        compose.runOnIdle { assertTrue(vm.draft!!.marks.single().x>original.x) }
+        compose.onNodeWithContentDescription("Edit style").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Style preview").assertIsDisplayed()
+        compose.onNodeWithText("Apply").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Quick color").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Quick picker tray").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Quick #2454B5",ignoreCase=true).performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(0xff2454b5.toInt(),vm.draft!!.marks.single().color) }
+        compose.onNodeWithContentDescription("Next page").performScrollTo().performClick()
+        compose.waitUntil(20_000) { Shadows.shadowOf(Looper.getMainLooper()).idle(); !vm.busy }
+        compose.onNodeWithText("Page 2 / 2").assertIsDisplayed()
+        compose.onNodeWithContentDescription("All pages").performClick()
+        compose.onNodeWithTag("document-pages").assertIsDisplayed()
+    }
+
     @Test fun scrollingListPinchesWithoutOpeningAPageAndRemembersZoom() {
         val file=File(compose.activity.cacheDir,"pinch-pages.pdf")
         PDDocument().use { doc -> repeat(4) { doc.addPage(PDPage()) }; doc.save(file) }

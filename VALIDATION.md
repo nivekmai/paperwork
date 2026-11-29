@@ -1,10 +1,12 @@
-# Validation — Paperwork 0.14.0
+# Validation — Paperwork 0.15.0
 
 ## Result
 
-`assembleDebug`, `testDebugUnitTest`, and `lintDebug` all completed successfully. All 79 Android tests passed. Lint reported no errors; remaining warnings concern dependency/tool updates, bundled library code, and drawing/style recommendations. GitHub CI additionally builds and lints the release variant, independently renders the exported PDF fixtures, and verifies the signed release APK.
+`assembleDebug`, `testDebugUnitTest`, and `lintDebug` all completed successfully. All 81 Android tests passed. Lint reported no errors; remaining warnings concern dependency/tool updates, bundled library code, and drawing/style recommendations. GitHub CI additionally builds and lints the release variant, independently renders the exported PDF fixtures, and verifies the signed release APK.
 
 ## Automated coverage
+
+- Landscape editor at 891×411 and 640×360: the PDF retains at least 280 px of height, rails do not overlap it, and shape insertion, nudge, style preview/apply, quick color, page navigation, and return to the page list work. Rails scroll independently; portrait interactions remain covered by the existing suite. Robolectric layout captures are saved with test artifacts; physical-phone checks remain pending.
 
 - Scrolling-list zoom: injected two-finger gestures, horizontal panning, vertical scrolling while enlarged, no accidental page opening after a pinch, zoom retention through focused editing and activity recreation, and reaching the bottom of the final page. Geometry tests cover the pinch anchor, 1–4× limits, and pan bounds after resizing. Physical-device gesture feel remains unverified.
 

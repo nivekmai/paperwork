@@ -61,6 +61,8 @@ private val Green=Color(0xff246b5b)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable fun Paperwork(vm: EditorModel) {
     val strings=localizedResources()
+    val configuration=androidx.compose.ui.platform.LocalConfiguration.current
+    val landscape=configuration.screenWidthDp>configuration.screenHeightDp
     val context=LocalContext.current
     var backupScreen by rememberSaveable { mutableStateOf(false) }
     var signatureScreen by rememberSaveable { mutableStateOf(false) }
@@ -142,12 +144,12 @@ private val Green=Color(0xff246b5b)
         modifier=Modifier.imePadding(),
         topBar={ TopAppBar(title={ Column {
             Text(if(signatureScreen) strings.getString(R.string.saved_signatures) else if(exportScreen) strings.getString(R.string.export_pdf) else if(d==null) strings.getString(R.string.app_name) else d.name, maxLines=1,overflow=TextOverflow.Ellipsis,fontWeight=FontWeight.SemiBold)
-            Text(if(signatureScreen) strings.getString(R.string.library_subtitle) else if(d==null) strings.getString(R.string.tagline) else strings.getString(R.string.local_draft),fontSize=12.sp,color=Green)
+            if(!landscape) Text(if(signatureScreen) strings.getString(R.string.library_subtitle) else if(d==null) strings.getString(R.string.tagline) else strings.getString(R.string.local_draft),fontSize=12.sp,color=Green)
         } },navigationIcon={ if(d!=null || signatureScreen) ToolIcon(EditorIcons.Back,strings.getString(R.string.back),onClick=::navigateBack,enabled=!vm.busy) },actions={
             if(d!=null && vm.pageFocused && !signatureScreen && !exportScreen) ToolIcon(EditorIcons.Pages,strings.getString(R.string.all_pages),onClick=::showPages,enabled=!vm.busy)
             if(d!=null && !signatureScreen && !exportScreen) ToolIcon(EditorIcons.Export,strings.getString(R.string.export),
                 onClick={ editor?.finishEditing(); doodling=false; exportScreen=true },enabled=!vm.busy)
-        }) },
+        },expandedHeight=if(landscape) 48.dp else 64.dp) },
         snackbarHost={ SnackbarHost(snack) }
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
@@ -182,43 +184,27 @@ private val Green=Color(0xff246b5b)
                     item { Text(strings.getString(R.string.home_storage),fontSize=12.sp,color=Color(0xff63716a)); Spacer(Modifier.height(16.dp)) }
                 }
                 !vm.pageFocused -> DocumentPages(vm,d,pageListState,documentZoom,onPage={ index -> enteredPage=index; vm.focusPage(index) })
-                else -> Column(Modifier.fillMaxSize()) {
+                else -> EditorWorkspace(landscape=landscape,navigation={
+                    if(landscape) Text(strings.getString(R.string.page_position,vm.page+1,d.pageCount),modifier=Modifier.padding(top=8.dp),fontSize=12.sp)
                     Surface(color=MaterialTheme.colorScheme.surface,modifier=Modifier.fillMaxWidth()) {
-                        Row(Modifier.fillMaxWidth().padding(horizontal=8.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal=if(landscape) 0.dp else 8.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
                             ToolIcon(EditorIcons.Back,strings.getString(R.string.previous_page),onClick={editor?.finishEditing(); doodling=false; vm.go(vm.page-1)},enabled=vm.page>0 && !vm.busy)
-                            Text(strings.getString(R.string.page_position,vm.page+1,d.pageCount),fontSize=14.sp)
+                            if(!landscape) Text(strings.getString(R.string.page_position,vm.page+1,d.pageCount),fontSize=14.sp)
                             ToolIcon(EditorIcons.Next,strings.getString(R.string.next_page),onClick={editor?.finishEditing(); doodling=false; vm.go(vm.page+1)},enabled=vm.page<d.pageCount-1 && !vm.busy)
                         }
                     }
-                    NudgeBar(selected=selected!=null && !doodling && !keyboardActive) { dx,dy ->
+                },nudge={
+                    NudgeBar(vertical=landscape,selected=selected!=null && !doodling && !keyboardActive) { dx,dy ->
                         editor?.finishEditing()
                         selected?.let { mark -> editor?.canvas?.nudge(mark,dx,dy)?.let(vm::update) }
                     }
-                    AndroidView(factory={ctx -> PageEditor(ctx).also { next ->
-                        val previous=editor?.canvas
-                        next.canvas.page=vm.pageImage
-                        if(previous?.page === vm.pageImage) previous?.viewport()?.let(next.canvas::restoreViewport)
-                        editor=next
-                    }},update={ v ->
-                        v.canvas.page=vm.pageImage; v.canvas.pageIndex=vm.page; v.canvas.drawingMode=doodling; v.canvas.marks=d.marks.filter { it.page==vm.page }; v.canvas.selected=vm.selected
-                        v.canvas.defaultColor=quickColor; v.canvas.defaultStroke=quickStroke
-                        v.canvas.onSelect={vm.selected=it}; v.canvas.onChange=vm::update
-                        v.canvas.onDoodle={ mark ->
-                            if(vm.draft!!.marks.any { it.id==mark.id }) vm.update(mark) else vm.add(mark)
-                            vm.selected=mark.id
-                            v.canvas.marks=vm.draft!!.marks.filter { it.page==vm.page }
-                        }
-                        v.onBeginText={vm.beginInlineEdit(it)}; v.onTextChange=vm::updateInlineText
-                        v.onFinishText=vm::endInlineEdit; v.onEditingChanged={editingText=it}
-                    },modifier=Modifier.fillMaxWidth().weight(1f).clipToBounds())
-                    Surface(color=MaterialTheme.colorScheme.surfaceVariant,shadowElevation=4.dp,modifier=Modifier.fillMaxWidth()) {
-                        BoxWithConstraints(Modifier.fillMaxWidth()) {
-                        Row(Modifier.horizontalScroll(rememberScrollState()).widthIn(min=maxWidth).padding(horizontal=8.dp),horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically) {
+                },actions={
+                    EditorActionGroup(landscape) {
                             if(editingText) ToolIcon(EditorIcons.Check,strings.getString(R.string.done_editing),onClick={editor?.finishEditing()})
                             if(doodling) ToolIcon(EditorIcons.Check,strings.getString(R.string.finish_doodle),onClick={doodling=false})
                             ToolIcon(EditorIcons.Undo,strings.getString(R.string.undo),onClick={editor?.finishEditing(); vm.undo()},enabled=vm.canUndo)
                             ToolIcon(EditorIcons.Redo,strings.getString(R.string.redo),onClick={editor?.finishEditing(); vm.redo()},enabled=vm.canRedo)
-                            QuickStyleBar(color=selected?.color ?: quickColor,width=selected?.let { if(it.kind=="Text") it.size else it.strokeWidth } ?: quickStroke,isText=selected?.kind=="Text",allowTransparent=!doodling && selected?.kind!="Doodle",keepKeyboard=keyboardActive,onColor={ color ->
+                            QuickStyleBar(color=selected?.color ?: quickColor,width=selected?.let { if(it.kind=="Text") it.size else it.strokeWidth } ?: quickStroke,isText=selected?.kind=="Text",allowTransparent=!doodling && selected?.kind!="Doodle",keepKeyboard=keyboardActive,sideTray=landscape,onColor={ color ->
                                 quickColor=color
                                 selected?.let { val changed=it.copy(color=color); if(editor?.applyInlineStyle(changed)!=true) vm.update(changed) }
                             },onWidth={ width ->
@@ -233,10 +219,15 @@ private val Green=Color(0xff246b5b)
                                 ToolIcon(EditorIcons.Copy,strings.getString(R.string.duplicate),onClick={editor?.finishEditing(); doodling=false; vm.duplicate()})
                                 ToolIcon(EditorIcons.Delete,strings.getString(R.string.delete),onClick={editor?.finishEditing(); doodling=false; vm.removeSelected()},tint=MaterialTheme.colorScheme.error)
                             }
-                        }
                     }
+                },insertion={
+                    if(!keyboardActive && landscape) Column(Modifier.fillMaxWidth().padding(vertical=4.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+                        TextButton(onClick={editor?.finishEditing(); doodling=false; textLibrary=true}) { Icon(EditorIcons.Text,null,Modifier.size(20.dp)); Spacer(Modifier.width(4.dp)); Text(strings.getString(R.string.tool_text),fontSize=12.sp) }
+                        TextButton(onClick={editor?.finishEditing(); doodling=false; shapeMenu=true}) { Icon(EditorIcons.Shape,null,Modifier.size(20.dp)); Spacer(Modifier.width(4.dp)); Text(strings.getString(R.string.tool_shape),fontSize=12.sp) }
+                        TextButton(onClick={editor?.finishEditing(); doodling=false; signatureScreen=true}) { Icon(EditorIcons.Sign,null,Modifier.size(20.dp)); Spacer(Modifier.width(4.dp)); Text(strings.getString(R.string.tool_sign),fontSize=12.sp) }
+                        TextButton(onClick={editor?.finishEditing(); doodling=!doodling; if(doodling) { vm.selected=null; if(android.graphics.Color.alpha(quickColor)==0) quickColor=0xff172c27.toInt() }},colors=ButtonDefaults.textButtonColors(containerColor=if(doodling) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)) { Icon(EditorIcons.Doodle,null,Modifier.size(20.dp)); Spacer(Modifier.width(4.dp)); Text(strings.getString(R.string.tool_doodle),fontSize=12.sp) }
                     }
-                    if(!keyboardActive) Surface(color=MaterialTheme.colorScheme.surface,modifier=Modifier.fillMaxWidth()) {
+                    if(!keyboardActive && !landscape) Surface(color=MaterialTheme.colorScheme.surface,modifier=Modifier.fillMaxWidth()) {
                         Column {
                             HorizontalDivider()
                             Row(Modifier.fillMaxWidth().padding(10.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
@@ -258,7 +249,25 @@ private val Green=Color(0xff246b5b)
 
                         }
                     }
-                }
+                },page={ pageModifier ->
+                    AndroidView(factory={ctx -> PageEditor(ctx).also { next ->
+                        val previous=editor?.canvas
+                        next.canvas.page=vm.pageImage
+                        if(previous?.page === vm.pageImage) previous?.viewport()?.let(next.canvas::restoreViewport)
+                        editor=next
+                    }},update={ v ->
+                        v.canvas.page=vm.pageImage; v.canvas.pageIndex=vm.page; v.canvas.drawingMode=doodling; v.canvas.marks=d.marks.filter { it.page==vm.page }; v.canvas.selected=vm.selected
+                        v.canvas.defaultColor=quickColor; v.canvas.defaultStroke=quickStroke
+                        v.canvas.onSelect={vm.selected=it}; v.canvas.onChange=vm::update
+                        v.canvas.onDoodle={ mark ->
+                            if(vm.draft!!.marks.any { it.id==mark.id }) vm.update(mark) else vm.add(mark)
+                            vm.selected=mark.id
+                            v.canvas.marks=vm.draft!!.marks.filter { it.page==vm.page }
+                        }
+                        v.onBeginText={vm.beginInlineEdit(it)}; v.onTextChange=vm::updateInlineText
+                        v.onFinishText=vm::endInlineEdit; v.onEditingChanged={editingText=it}
+                    },modifier=pageModifier.clipToBounds())
+                })
             }
             if(vm.busy) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha=.15f)).clickable(enabled=true,onClick={}),contentAlignment=Alignment.Center) {
                 Surface(shape=RoundedCornerShape(18.dp)) { Row(Modifier.padding(24.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(16.dp)) { CircularProgressIndicator(Modifier.size(24.dp)); Text(strings.getString(R.string.working)) } }
@@ -343,7 +352,8 @@ private val Green=Color(0xff246b5b)
     var m by remember { mutableStateOf(initial) }
     Dialog(onDismissRequest=onDismiss,properties=DialogProperties(usePlatformDefaultWidth=false)) {
         Surface(Modifier.fillMaxWidth().padding(16.dp).heightIn(max=740.dp),shape=RoundedCornerShape(24.dp)) {
-            Column(Modifier.padding(20.dp)) {
+            val config=androidx.compose.ui.platform.LocalConfiguration.current
+            StyleEditorLayout(landscape=config.screenWidthDp>config.screenHeightDp,preview={
                 Row(verticalAlignment=Alignment.CenterVertically) {
                     ToolIcon(EditorIcons.Back,strings.getString(R.string.back),onClick=onDismiss)
                     Text(strings.getString(R.string.mark_style,strings.optionLabel(m.kind)),fontSize=22.sp,fontWeight=FontWeight.SemiBold)
@@ -352,7 +362,7 @@ private val Green=Color(0xff246b5b)
                 MarkPreview(m,Modifier.fillMaxWidth().height(100.dp).semantics { contentDescription=strings.getString(R.string.style_preview) })
                 Spacer(Modifier.height(10.dp))
                 HorizontalDivider()
-                Column(Modifier.weight(1f,false).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+            },controls={
                     if(m.kind=="Text") {
                         Row(Modifier.horizontalScroll(rememberScrollState())) { listOf("sans-serif" to strings.getString(R.string.font_sans),"serif" to strings.getString(R.string.font_serif),"monospace" to strings.getString(R.string.font_mono),"cursive" to strings.getString(R.string.font_script)).forEach { (value,label) -> FilterChip(selected=m.font==value,onClick={m=m.copy(font=value)},label={Text(label)},modifier=Modifier.padding(end=6.dp)) } }
                         Text(strings.getString(R.string.font_size_value,m.size.toInt()))
@@ -382,12 +392,12 @@ private val Green=Color(0xff246b5b)
                         }
                     }
                     if(m.kind=="Text") Text(strings.getString(R.string.edit_text_hint),fontSize=12.sp)
-                }
+            },buttons={
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End) {
                     TextButton(onClick=onDismiss) { Text(strings.getString(R.string.cancel)) }
                     Button(onClick={onSave(m)}) { Icon(EditorIcons.Check,null,Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(strings.getString(R.string.apply)) }
                 }
-            }
+            })
         }
     }
 }

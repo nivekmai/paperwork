@@ -1,10 +1,12 @@
-# Validation — Paperwork 0.15.0
+# Validation — Paperwork 0.15.1
 
 ## Result
 
-`assembleDebug`, `testDebugUnitTest`, and `lintDebug` all completed successfully. All 81 Android tests passed. Lint reported no errors; remaining warnings concern dependency/tool updates, bundled library code, and drawing/style recommendations. GitHub CI additionally builds and lints the release variant, independently renders the exported PDF fixtures, and verifies the signed release APK.
+`assembleDebug`, `testDebugUnitTest`, and `lintDebug` all completed successfully. All 82 Android tests passed. Lint reported no errors; remaining warnings concern dependency/tool updates, bundled library code, and drawing/style recommendations. GitHub CI additionally builds and lints the release variant, independently renders the exported PDF fixtures, and verifies the signed release APK.
 
 ## Automated coverage
+
+- Camera-cutout regression: dispatch actual Android display-cutout insets in landscape, first 40 px on the left and then 48 px on the right. Verify the rails move by the exact safe inset, the previous inset clears after rotation, and Back/Export remain inside the safe area. Physical-device confirmation remains pending.
 
 - Landscape editor at 891×411 and 640×360: the PDF retains at least 280 px of height, rails do not overlap it, and shape insertion, nudge, style preview/apply, quick color, page navigation, and return to the page list work. Rails scroll independently; portrait interactions remain covered by the existing suite. Robolectric layout captures are saved with test artifacts; physical-phone checks remain pending.
 

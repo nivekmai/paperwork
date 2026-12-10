@@ -21,8 +21,9 @@ class PreviewRendererShadow {
 }
 @Implements(PdfRenderer.Page::class)
 class PreviewPageShadow {
+    companion object { @Volatile var lastTransform: Matrix?=null }
     @Implementation fun getWidth(): Int = 612
     @Implementation fun getHeight(): Int = 792
-    @Implementation fun render(bitmap: Bitmap, clip: Rect?, transform: Matrix?, mode: Int) { bitmap.eraseColor(Color.WHITE) }
+    @Implementation fun render(bitmap: Bitmap, clip: Rect?, transform: Matrix?, mode: Int) { lastTransform=transform?.let(::Matrix); bitmap.eraseColor(Color.WHITE) }
     @Implementation fun close() {}
 }

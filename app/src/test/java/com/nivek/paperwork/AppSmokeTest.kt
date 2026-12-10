@@ -161,6 +161,25 @@ class AppSmokeTest {
         compose.onNodeWithTag("document-pages").assertIsDisplayed()
     }
 
+    @Test fun scrollingListRendersNewPdfDetailBeyondTheOldZoomLimit() {
+        val file=File(compose.activity.cacheDir,"deep-zoom.pdf")
+        PDDocument().use { doc -> doc.addPage(PDPage()); doc.save(file) }
+        val vm=compose.runOnIdle { ViewModelProvider(compose.activity)[EditorModel::class.java].also { it.import(Uri.fromFile(file)) } }
+        compose.waitUntil(20_000) { Shadows.shadowOf(Looper.getMainLooper()).idle(); !vm.busy }
+        PreviewPageShadow.lastTransform=null
+        val viewport=compose.onNodeWithTag("document-zoom")
+        repeat(16) { val action=viewport.fetchSemanticsNode().config[SemanticsActions.CustomActions].first { it.label=="Zoom in" }; compose.runOnIdle { action.action() } }
+        assertEquals("Zoom: 3200%",viewport.fetchSemanticsNode().config[SemanticsProperties.StateDescription])
+        compose.waitUntil(20_000) {
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(100))
+            val matrix=PreviewPageShadow.lastTransform
+            val values=FloatArray(9)
+            matrix?.getValues(values)
+            values[0]>10f
+        }
+        compose.runOnIdle { assertFalse(vm.pageFocused) }
+    }
+
     @Test fun scrollingListPinchesWithoutOpeningAPageAndRemembersZoom() {
         val file=File(compose.activity.cacheDir,"pinch-pages.pdf")
         PDDocument().use { doc -> repeat(4) { doc.addPage(PDPage()) }; doc.save(file) }

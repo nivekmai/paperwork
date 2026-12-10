@@ -2,6 +2,11 @@
 
 Release drafts automatically include the matching entry here when present, plus a commit log since the previous version. For user-facing notes, add a concise version entry before bumping the app version.
 
+## 0.16.0
+
+- Zoom up to 32× in both page browsing and focused editing.
+- Small text and fine lines sharpen as you zoom into detailed PDFs, with fresh rendering of the visible area.
+
 ## 0.15.1
 
 - Keep landscape controls and PDF content clear of the camera cutout, on either side of the phone.

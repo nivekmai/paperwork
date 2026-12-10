@@ -15,9 +15,9 @@ class DocumentZoomTest {
     @Test fun zoomAndPanningStayInsideTheDocument() {
         val zoom=DocumentZoom()
         zoom.transform(100f,Offset(200f,300f),Offset(200f,300f),400f)
-        assertEquals(4f,zoom.scale,0f)
-        zoom.pan(-5000f,400f); assertEquals(-1200f,zoom.panX,0f)
-        zoom.pan(5000f,400f); assertEquals(0f,zoom.panX,0f)
+        assertEquals(32f,zoom.scale,0f)
+        zoom.pan(-50000f,400f); assertEquals(-12400f,zoom.panX,0f)
+        zoom.pan(50000f,400f); assertEquals(0f,zoom.panX,0f)
         zoom.transform(.001f,Offset(200f,300f),Offset(200f,300f),400f)
         assertEquals(1f,zoom.scale,0f); assertEquals(0f,zoom.panX,0f)
         assertEquals(0f,zoom.transform(Float.NaN,Offset.Zero,Offset.Zero,400f),0f)

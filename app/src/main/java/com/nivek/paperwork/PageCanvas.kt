@@ -13,7 +13,7 @@ data class PageViewport(val zoom: Float,val centerX: Float,val centerY: Float,va
 class PageCanvas(context: Context): View(context) {
     var pageIndex: Int=0
     var page: PageImage? = null
-        set(value) { if(field !== value) { field=value; minimumScale=null; zoom=1f; panX=0f; panY=0f; activeInk=null; doodleId=null; onViewportChanged() }; invalidate() }
+        set(value) { if(field !== value) { detail.clear(); field=value; minimumScale=null; zoom=1f; panX=0f; panY=0f; activeInk=null; doodleId=null; onViewportChanged() }; invalidate() }
     var marks: List<Mark> = emptyList()
         set(value) { if(field!=value) { field=value; invalidate() } }
     var selected: String? = null
@@ -49,6 +49,8 @@ class PageCanvas(context: Context): View(context) {
     private var moved=false; private var selectedBeforeDown=false; private var gestureScaled=false
     private val density=resources.displayMetrics.density
     private val touchSlop=ViewConfiguration.get(context).scaledTouchSlop
+    private val detail=PdfDetail { invalidate() }
+    override fun onDetachedFromWindow() { detail.clear(); super.onDetachedFromWindow() }
     private val paint=Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private fun fit(): Float { val p=page ?: return 1f; return min((width-24*density)/p.width,(height-24*density)/p.height).coerceAtLeast(.01f) }
     fun pageScale()=fit()*zoom
@@ -61,7 +63,7 @@ class PageCanvas(context: Context): View(context) {
             focusX=d.focusX; focusY=d.focusY; return true
         }
         override fun onScale(d: ScaleGestureDetector): Boolean {
-            val old=zoom; val base=minimumScale ?: fit(); zoom=(pageScale()*d.scaleFactor).coerceIn(base,base*5f)/fit()
+            val old=zoom; val base=minimumScale ?: fit(); zoom=(pageScale()*d.scaleFactor).coerceIn(base,base*MAX_DOCUMENT_ZOOM)/fit()
             val ratio=zoom/old
             panX=d.focusX-width/2-(focusX-width/2-panX)*ratio
             panY=d.focusY-height/2-(focusY-height/2-panY)*ratio
@@ -107,7 +109,7 @@ class PageCanvas(context: Context): View(context) {
     fun restoreViewport(view: PageViewport) {
         if(width==0 || height==0) { pendingViewport=view; return }
         val p=page ?: return
-        zoom=view.scale?.let { it/fit() } ?: view.zoom.coerceIn(1f,5f)
+        zoom=view.scale?.let { it/fit() } ?: view.zoom.coerceIn(1f,MAX_DOCUMENT_ZOOM)
         panX=(p.width/2-view.centerX)*pageScale()
         panY=(p.height/2-view.centerY)*pageScale()
         clampPan(); changedViewport()
@@ -142,10 +144,12 @@ class PageCanvas(context: Context): View(context) {
     }
     override fun onDraw(c: Canvas) {
         super.onDraw(c); c.drawColor(Color.rgb(226,233,228)); val p=page ?: return
+        detail.update(p,RectF(-left()/pageScale(),-top()/pageScale(),(width-left())/pageScale(),(height-top())/pageScale()),pageScale())
         c.save(); c.translate(left(),top()); c.scale(pageScale(),pageScale())
         paint.color=Color.WHITE; paint.style=Paint.Style.FILL
         c.drawRect(0f,0f,p.width,p.height,paint)
         c.drawBitmap(p.bitmap,null,RectF(0f,0f,p.width,p.height),paint)
+        detail.patch?.let { c.drawBitmap(it.bitmap,null,it.region.bounds(),paint) }
         c.save(); c.clipRect(0f,0f,p.width,p.height)
         marks.filterNot { it.id==editingId }.forEach { MarkPainter.draw(c,if(it.id==preview?.id) preview!! else it) }
         activeInk?.let { ink ->

@@ -1,16 +1,19 @@
-# Validation — Paperwork 0.15.1
+# Validation — Paperwork 0.16.0
 
 ## Result
 
-`assembleDebug`, `testDebugUnitTest`, and `lintDebug` all completed successfully. All 82 Android tests passed. Lint reported no errors; remaining warnings concern dependency/tool updates, bundled library code, and drawing/style recommendations. GitHub CI additionally builds and lints the release variant, independently renders the exported PDF fixtures, and verifies the signed release APK.
+`assembleDebug`, `testDebugUnitTest`, and `lintDebug` all completed successfully. All 88 Android tests passed. Lint reported no errors; remaining warnings concern dependency/tool updates, bundled library code, and drawing/style recommendations. GitHub CI additionally builds and lints the release variant, independently renders the exported PDF fixtures, and verifies the signed release APK.
 
 ## Automated coverage
+
+- Detailed PDF zoom: viewport crop matrices, four-million-pixel allocation bounds, off-page/invalid viewports, renderer transform forwarding, page-change/disposal invalidation, and 32× focused-editor placement. A scrolling-list UI test reaches 32× and verifies a fresh PDF render at the enlarged scale. PDFium is replaced by the test shadow for Android rendering tests; device sharpness/performance still needs a phone check.
+- The supplied six-page 36×24-inch plan was inspected locally: it contains small vector text and rotated pages. A source crop renders sharply with an independent PDF renderer. The private PDF and its crops are not included in the repository or release assets.
 
 - Camera-cutout regression: dispatch actual Android display-cutout insets in landscape, first 40 px on the left and then 48 px on the right. Verify the rails move by the exact safe inset, the previous inset clears after rotation, and Back/Export remain inside the safe area. Physical-device confirmation remains pending.
 
 - Landscape editor at 891×411 and 640×360: the PDF retains at least 280 px of height, rails do not overlap it, and shape insertion, nudge, style preview/apply, quick color, page navigation, and return to the page list work. Rails scroll independently; portrait interactions remain covered by the existing suite. Robolectric layout captures are saved with test artifacts; physical-phone checks remain pending.
 
-- Scrolling-list zoom: injected two-finger gestures, horizontal panning, vertical scrolling while enlarged, no accidental page opening after a pinch, zoom retention through focused editing and activity recreation, and reaching the bottom of the final page. Geometry tests cover the pinch anchor, 1–4× limits, and pan bounds after resizing. Physical-device gesture feel remains unverified.
+- Scrolling-list zoom: injected two-finger gestures, horizontal panning, vertical scrolling while enlarged, no accidental page opening after a pinch, zoom retention through focused editing and activity recreation, and reaching the bottom of the final page. Geometry tests cover the pinch anchor, 1–32× limits, and pan bounds after resizing. Physical-device gesture feel remains unverified.
 
 - Continuous page list: tap a later page to edit, retain additions on the selected page, return to the original list position, preserve position across activity recreation, undo/redo after switching views, return to a different page after Next, export from the list, and navigate back home. Existing editing tests now enter through a page preview.
 - Page-list sizing is checked against actual PDF crop boxes and all four rotations. Preview rendering is lazy, limited to two concurrent jobs and a 12 MB cache; focused pages keep the existing renderer.

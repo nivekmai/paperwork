@@ -16,7 +16,7 @@ import androidx.compose.ui.geometry.Offset
     fun transform(factor: Float,previous: Offset,current: Offset,width: Float): Float {
         if(!factor.isFinite() || factor<=0f) return 0f
         val before=scale
-        scale=(before*factor).coerceIn(1f,4f)
+        scale=(before*factor).coerceIn(1f,MAX_DOCUMENT_ZOOM)
         panX=(current.x-(previous.x-panX)*scale/before).coerceIn(width*(1-scale),0f)
         return previous.y/before-current.y/scale
     }

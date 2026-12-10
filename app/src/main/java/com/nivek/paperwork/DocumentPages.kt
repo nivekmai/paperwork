@@ -101,18 +101,7 @@ import kotlinx.coroutines.CancellationException
                             Box(contentAlignment=Alignment.Center) {
                                 val image=preview?.getOrNull()
                                 if(image!=null) {
-                                    val paint=remember { Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG) }
-                                    val marks=document.marks.filter { it.page==index }
-                                    Canvas(Modifier.fillMaxSize().clipToBounds()) {
-                                        drawIntoCanvas { canvas ->
-                                            val native=canvas.nativeCanvas
-                                            native.drawBitmap(image.bitmap,null,RectF(0f,0f,this.size.width,this.size.height),paint)
-                                            native.save()
-                                            native.scale(this.size.width/image.width,this.size.height/image.height)
-                                            marks.forEach { MarkPainter.draw(native,it) }
-                                            native.restore()
-                                        }
-                                    }
+                                    DetailedPagePreview(image,document.marks.filter { it.page==index },zoom,state)
                                 } else if(preview?.isFailure==true) Column(horizontalAlignment=Alignment.CenterHorizontally) {
                                     Text(strings.getString(R.string.page_preview_failed))
                                     TextButton(onClick={attempt++}) { Text(strings.getString(R.string.retry)) }

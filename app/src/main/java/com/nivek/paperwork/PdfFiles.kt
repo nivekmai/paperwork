@@ -20,7 +20,7 @@ import java.util.UUID
 import kotlin.math.roundToInt
 
 data class PageSize(val width: Float,val height: Float)
-data class PageImage(val bitmap: Bitmap, val width: Float, val height: Float)
+data class PageImage(val bitmap: Bitmap, val width: Float, val height: Float,val source: PdfPageSource?=null)
 class PdfFiles(private val context: Context) {
     private val root = File(context.filesDir,"documents").apply { mkdirs() }
     private val signaturesFile = File(context.filesDir,"signatures.json")
@@ -83,7 +83,7 @@ class PdfFiles(private val context: Context) {
                 val b = Bitmap.createBitmap((page.width*scale).roundToInt().coerceAtLeast(1),(page.height*scale).roundToInt().coerceAtLeast(1),Bitmap.Config.ARGB_8888)
                 b.eraseColor(android.graphics.Color.WHITE)
                 page.render(b,null,null,PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                return PageImage(b,page.width.toFloat(),page.height.toFloat())
+                return PageImage(b,page.width.toFloat(),page.height.toFloat(),PdfPageSource(source(d),index))
             } }
         }
     }

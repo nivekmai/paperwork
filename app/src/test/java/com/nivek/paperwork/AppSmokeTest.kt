@@ -180,6 +180,22 @@ class AppSmokeTest {
         compose.runOnIdle { assertFalse(vm.pageFocused) }
     }
 
+    @Test fun imageExportOptionsShowPixelSizeAndPreservePageOrder() {
+        var chosen: List<Int>?=null
+        var chosenDpi=0
+        compose.activity.setContent { PaperworkTheme {
+            ExportOptions(Draft("images","Plan",3),{}, {_,_->},onImages={pages,dpi,share -> assertFalse(share); chosen=pages; chosenDpi=dpi },
+                pageSizes=List(3) { PageSize(2592f,1728f) })
+        } }
+        compose.onNodeWithText("PNG images").performScrollTo().performClick()
+        compose.onNodeWithText("10800 × 7200 pixels").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("600 DPI").performScrollTo().performClick()
+        compose.onNodeWithText("21600 × 14400 pixels").performScrollTo().assertIsDisplayed()
+        compose.onNode(hasSetTextAction()).performScrollTo().performTextReplacement("3,1")
+        compose.onNodeWithText("Save images").performScrollTo().performClick()
+        assertEquals(listOf(2,0),chosen); assertEquals(600,chosenDpi)
+    }
+
     @Test fun scrollingListPinchesWithoutOpeningAPageAndRemembersZoom() {
         val file=File(compose.activity.cacheDir,"pinch-pages.pdf")
         PDDocument().use { doc -> repeat(4) { doc.addPage(PDPage()) }; doc.save(file) }

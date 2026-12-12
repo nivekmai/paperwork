@@ -76,6 +76,9 @@ private val Green=Color(0xff246b5b)
     var pendingExportPath by rememberSaveable { mutableStateOf<String?>(null) }
     val open=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(vm::import) }
     val save=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri -> if(uri!=null) pendingExportPath?.let { vm.copyExport(File(it),uri) } }
+    var pendingImagePath by rememberSaveable { mutableStateOf<String?>(null) }
+    val savePng=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { uri -> if(uri!=null) pendingImagePath?.let { vm.copyExport(File(it),uri,image=true) } }
+    val saveZip=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri -> if(uri!=null) pendingImagePath?.let { vm.copyExport(File(it),uri,image=true) } }
     val saveLibrary=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { it?.let(vm::exportLibrary) }
     val restoreLibrary=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(vm::importLibrary) }
     val snack=remember { SnackbarHostState() }
@@ -140,6 +143,23 @@ private val Green=Color(0xff246b5b)
             } else { pendingExportPath=file.absolutePath; save.launch(strings.getString(R.string.export_filename,vm.draft!!.name.substringBeforeLast('.'))) }
         }
     }
+    fun imageExportAction(pages: List<Int>,dpi: Int,share: Boolean) {
+        editor?.finishEditing(); doodling=false; exportScreen=false
+        val name=d?.name?.substringBeforeLast('.') ?: strings.getString(R.string.app_name)
+        vm.exportImages(pages,dpi) { file ->
+            val single=file.extension=="png"
+            if(share) {
+                val uri=FileProvider.getUriForFile(context,"${context.packageName}.files",file)
+                val intent=Intent(Intent.ACTION_SEND).setType(if(single) "image/png" else "application/zip")
+                    .putExtra(Intent.EXTRA_STREAM,uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                context.startActivity(Intent.createChooser(intent,strings.getString(R.string.share_images)))
+            } else {
+                pendingImagePath=file.absolutePath
+                if(single) savePng.launch(strings.getString(R.string.image_filename,name,pages.single()+1,dpi))
+                else saveZip.launch(strings.getString(R.string.images_filename,name,dpi))
+            }
+        }
+    }
     Scaffold(
         // Apply and consume cutout insets once, including the title bar and both tool rails.
         modifier=Modifier.displayCutoutPadding().imePadding(),
@@ -155,7 +175,7 @@ private val Green=Color(0xff246b5b)
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             when {
-                exportScreen && d!=null -> ExportOptions(d,onDismiss={exportScreen=false},onExport=::exportAction)
+                exportScreen && d!=null -> ExportOptions(d,onDismiss={exportScreen=false},onExport=::exportAction,onImages=::imageExportAction,pageSizes=vm.pageSizes)
                 signatureScreen -> SignatureLibrary(vm,onInsert=if(d==null) null else { s ->
                     val p=vm.pageImage!!; val w=min(min(180f,p.width*.6f),p.height*.5f*s.aspect); val h=w/s.aspect
                     val mark=Mark(page=vm.page,kind="Signature",x=(p.width-w)/2,y=(p.height-h)/2,width=w,height=h,strokes=s.strokes,size=12f,color=quickColor,strokeWidth=quickStroke)
@@ -284,18 +304,38 @@ private val Green=Color(0xff246b5b)
     vm.error?.let { error -> AlertDialog(onDismissRequest={vm.error=null},title={Text(strings.getString(R.string.operation_failed_title))},text={Text(error)},confirmButton={TextButton(onClick={vm.error=null}) { Text(strings.getString(R.string.ok)) }}) }
 }
 
-@Composable fun ExportOptions(d: Draft,onDismiss: ()->Unit,onExport: (List<Int>,Boolean)->Unit) {
+@Composable fun ExportOptions(d: Draft,onDismiss: ()->Unit,onExport: (List<Int>,Boolean)->Unit,onImages: (List<Int>,Int,Boolean)->Unit={_,_,_->},pageSizes: List<PageSize> = emptyList()) {
     val strings=localizedResources()
-    var range by remember { mutableStateOf("") }
+    var range by rememberSaveable { mutableStateOf("") }
+    var images by rememberSaveable { mutableStateOf(false) }
+    var dpi by rememberSaveable { mutableIntStateOf(300) }
     val result=remember(range,d.pageCount) { runCatching { parsePages(range,d.pageCount) } }
     Column(Modifier.fillMaxSize().padding(24.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(18.dp)) {
         Text(strings.getString(R.string.choose_pages),fontSize=26.sp,fontWeight=FontWeight.SemiBold)
         Text(strings.getString(R.string.pages_hint))
         OutlinedTextField(value=range,onValueChange={range=it},label={Text(strings.getString(R.string.pages_label))},isError=result.isFailure,singleLine=true,modifier=Modifier.fillMaxWidth())
         Text(result.fold({strings.getString(R.string.selected_pages,it.size,d.pageCount)},{it.userMessage(strings)}),fontSize=14.sp,color=if(result.isFailure) MaterialTheme.colorScheme.error else Green)
-        Text(strings.getString(R.string.export_explainer),fontSize=14.sp)
-        Button(onClick={onExport(result.getOrThrow(),false)},enabled=result.isSuccess,modifier=Modifier.fillMaxWidth()) { Icon(EditorIcons.Download,null,Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)); Text(strings.getString(R.string.save_pdf)) }
-        OutlinedButton(onClick={onExport(result.getOrThrow(),true)},enabled=result.isSuccess,modifier=Modifier.fillMaxWidth()) { Icon(EditorIcons.Share,null,Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)); Text(strings.getString(R.string.share)) }
+        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected=!images,onClick={images=false},label={Text(strings.getString(R.string.format_pdf))})
+            FilterChip(selected=images,onClick={images=true},label={Text(strings.getString(R.string.format_png))})
+        }
+        if(images) {
+            Text(strings.getString(R.string.image_resolution))
+            Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                listOf(150,300,600).forEach { value -> FilterChip(selected=dpi==value,onClick={dpi=value},label={Text(strings.getString(R.string.image_dpi,value))}) }
+            }
+            val sizes=result.getOrNull()?.mapNotNull { pageSizes.getOrNull(it) }?.map { runCatching { imageDimensions(it.width,it.height,dpi) }.getOrNull() }
+            sizes?.filterNotNull()?.distinct()?.forEach { size -> Text(strings.getString(R.string.image_pixels,size.width,size.height),fontSize=14.sp) }
+            val tooLarge=sizes?.any { it==null }==true
+            if(tooLarge) Text(strings.getString(R.string.image_too_large),color=MaterialTheme.colorScheme.error)
+            Text(strings.getString(R.string.images_explainer),fontSize=14.sp)
+            Button(onClick={onImages(result.getOrThrow(),dpi,false)},enabled=result.isSuccess && !tooLarge,modifier=Modifier.fillMaxWidth()) { Icon(EditorIcons.Download,null,Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)); Text(strings.getString(R.string.save_images)) }
+            OutlinedButton(onClick={onImages(result.getOrThrow(),dpi,true)},enabled=result.isSuccess && !tooLarge,modifier=Modifier.fillMaxWidth()) { Icon(EditorIcons.Share,null,Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)); Text(strings.getString(R.string.share)) }
+        } else {
+            Text(strings.getString(R.string.export_explainer),fontSize=14.sp)
+            Button(onClick={onExport(result.getOrThrow(),false)},enabled=result.isSuccess,modifier=Modifier.fillMaxWidth()) { Icon(EditorIcons.Download,null,Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)); Text(strings.getString(R.string.save_pdf)) }
+            OutlinedButton(onClick={onExport(result.getOrThrow(),true)},enabled=result.isSuccess,modifier=Modifier.fillMaxWidth()) { Icon(EditorIcons.Share,null,Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)); Text(strings.getString(R.string.share)) }
+        }
         TextButton(onClick=onDismiss,modifier=Modifier.align(Alignment.End)) { Text(strings.getString(R.string.cancel)) }
     }
 }

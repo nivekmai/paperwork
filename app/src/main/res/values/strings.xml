@@ -203,4 +203,17 @@
     <string name="document_zoom_percent">Zoom: %1$d%%</string>
     <string name="zoom_in">Zoom in</string>
     <string name="zoom_out">Zoom out</string>
+    <string name="format_pdf">PDF</string>
+    <string name="format_png">PNG images</string>
+    <string name="image_resolution">Image resolution</string>
+    <string name="image_dpi">%1$d DPI</string>
+    <string name="image_pixels">%1$d × %2$d pixels</string>
+    <string name="images_explainer">Lossless images include your additions. One page saves as a PNG; multiple pages save as a ZIP. Higher DPI gives more detail and larger files.</string>
+    <string name="save_images">Save images</string>
+    <string name="share_images">Share images</string>
+    <string name="images_saved">Images saved</string>
+    <string name="image_filename">%1$s-page-%2$d-%3$ddpi.png</string>
+    <string name="images_filename">%1$s-%2$ddpi.zip</string>
+    <string name="image_too_large">This page is too large at this resolution. Choose a lower DPI.</string>
+    <string name="image_memory_failed">There was not enough memory to render this image. Try a lower DPI.</string>
 </resources>

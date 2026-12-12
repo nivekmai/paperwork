@@ -165,10 +165,17 @@ class EditorModel(app: Application) : AndroidViewModel(app) {
         val d=draft ?: return
         task { val file=withContext(Dispatchers.IO) { files.export(d,pages) }; done(file) }
     }
-    fun copyExport(file: File, uri: Uri) = task {
+    fun exportImages(pages: List<Int>,dpi: Int,done: (File)->Unit) {
+        val d=draft ?: return
+        task {
+            val file=withContext(Dispatchers.IO) { exportPageImages(files.source(d),d,pages,dpi,File(getApplication<Application>().cacheDir,"exports")) }
+            done(file)
+        }
+    }
+    fun copyExport(file: File, uri: Uri,image: Boolean=false) = task {
         withContext(Dispatchers.IO) {
             (getApplication<Application>().contentResolver.openOutputStream(uri,"wt") ?: throw UserInputException(R.string.cannot_write)).use { out -> file.inputStream().use { it.copyTo(out) } }
         }
-        message=strings.getString(R.string.pdf_saved)
+        message=strings.getString(if(image) R.string.images_saved else R.string.pdf_saved)
     }
 }

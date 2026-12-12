@@ -14,7 +14,7 @@ android {
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
     buildFeatures { compose true }
-    testOptions { unitTests { includeAndroidResources = true; all { maxHeapSize = "2g"; systemProperty 'robolectric.dependency.repo.url', 'https://repo.maven.apache.org/maven2' } } }
+    testOptions { unitTests { includeAndroidResources = true; all { maxHeapSize = "2g"; systemProperty 'robolectric.dependency.repo.url', System.getenv('ROBOLECTRIC_REPO_URL') ?: 'https://repo.maven.apache.org/maven2' } } }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17

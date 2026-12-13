@@ -9,12 +9,12 @@ android {
         applicationId 'com.nivek.paperwork'
         minSdk 26
         targetSdk 36
-        versionCode 20
-        versionName '0.16.0'
+        versionCode 21
+        versionName '0.17.0'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
     buildFeatures { compose true }
-    testOptions { unitTests { includeAndroidResources = true; all { maxHeapSize = "2g"; systemProperty 'robolectric.dependency.repo.url', 'https://repo.maven.apache.org/maven2' } } }
+    testOptions { unitTests { includeAndroidResources = true; all { maxHeapSize = "2g"; systemProperty 'robolectric.dependency.repo.url', System.getenv('ROBOLECTRIC_REPO_URL') ?: 'https://repo.maven.apache.org/maven2' } } }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17

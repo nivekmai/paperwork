@@ -36,6 +36,9 @@ jobs:
         id: version
         run: python3 tools/release.py plan
       - name: Build and validate Android app
+        env:
+          # Maven Central's Google mirror avoids rate limits on shared runner addresses.
+          ROBOLECTRIC_REPO_URL: https://maven-central.storage-download.googleapis.com/maven2
         run: ./gradlew --no-daemon :app:assembleDebug :app:assembleRelease :app:testDebugUnitTest :app:lintDebug :app:lintRelease
       - name: Verify exported PDFs independently
         run: |

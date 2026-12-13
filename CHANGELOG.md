@@ -2,6 +2,11 @@
 
 Release drafts automatically include the matching entry here when present, plus a commit log since the previous version. For user-facing notes, add a concise version entry before bumping the app version.
 
+## 0.17.0
+
+- Export PDF pages as lossless PNG images at 150, 300, or 600 DPI, including your added text, shapes, and signatures.
+- Save or share one page as a PNG, or multiple selected pages together in a ZIP.
+
 ## 0.16.0
 
 - Zoom up to 32× in both page browsing and focused editing.

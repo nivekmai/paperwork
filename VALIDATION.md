@@ -1,10 +1,12 @@
-# Validation — Paperwork 0.16.0
+# Validation — Paperwork 0.17.0
 
 ## Result
 
-`assembleDebug`, `testDebugUnitTest`, and `lintDebug` all completed successfully. All 88 Android tests passed. Lint reported no errors; remaining warnings concern dependency/tool updates, bundled library code, and drawing/style recommendations. GitHub CI additionally builds and lints the release variant, independently renders the exported PDF fixtures, and verifies the signed release APK.
+`assembleDebug`, `testDebugUnitTest`, and `lintDebug` all completed successfully. All 93 Android tests passed. Lint reported no errors; remaining warnings concern dependency/tool updates, bundled library code, and drawing/style recommendations. GitHub CI additionally builds and lints the release variant, independently renders the exported PDF fixtures, and verifies the signed release APK.
 
 ## Automated coverage
+
+- Image export: PNG decoding, exact pixel colors, chunk checksums and DPI metadata; 36×24-inch sheet dimensions at 300/600 DPI; oversized output rejection; annotations across render-strip boundaries; source preservation; selected-page order and colors in ZIP entries; and export UI resolution/pixel-size/page-selection behavior. Android PDFium rendering uses the existing test shadow, so physical-device image rendering remains to be confirmed.
 
 - Detailed PDF zoom: viewport crop matrices, four-million-pixel allocation bounds, off-page/invalid viewports, renderer transform forwarding, page-change/disposal invalidation, and 32× focused-editor placement. A scrolling-list UI test reaches 32× and verifies a fresh PDF render at the enlarged scale. PDFium is replaced by the test shadow for Android rendering tests; device sharpness/performance still needs a phone check.
 - The supplied six-page 36×24-inch plan was inspected locally: it contains small vector text and rotated pages. A source crop renders sharply with an independent PDF renderer. The private PDF and its crops are not included in the repository or release assets.

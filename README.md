@@ -95,3 +95,7 @@ APK output: `app/build/outputs/apk/debug/app-debug.apk`. The packaged APK is deb
 - `PageSelection.kt`: page ranges and rotation/crop transforms.
 
 Dependencies: [Android Jetpack Compose](https://developer.android.com/compose), [PdfBox-Android](https://github.com/TomRoush/PdfBox-Android), and [Robolectric](https://robolectric.org/) for Android simulation tests. See `VALIDATION.md` for verified behavior and remaining device checks.
+
+### High-resolution image export
+
+In Export, select **PNG images**, choose pages and 150, 300, or 600 DPI, then save or share. Pixel dimensions are shown before rendering. A single page becomes a PNG; multiple pages become a ZIP of numbered PNGs in the selected order. Images include additions and render directly from the PDF rather than the screen preview. Large pages are rendered in small strips to bound bitmap memory. PNG files include DPI metadata; scanned content remains limited by its original detail.
